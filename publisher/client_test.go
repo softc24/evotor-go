@@ -10,6 +10,8 @@ import (
 )
 
 func TestPublisher_GetEvents(t *testing.T) {
+	t.Parallel()
+
 	token := os.Getenv("PUBLISHER_TOKEN")
 	if token == "" {
 		t.Skip("PUBLISHER_TOKEN is not set")
@@ -23,6 +25,8 @@ func TestPublisher_GetEvents(t *testing.T) {
 
 	// Test case 1: Single valid event type
 	t.Run("Single valid event type", func(t *testing.T) {
+		t.Parallel()
+
 		items, isErr := client.GetEvents(
 			context.Background(),
 			"e0f6dbdf-3150-40f9-869f-a4efdc20242d",
@@ -42,6 +46,8 @@ func TestPublisher_GetEvents(t *testing.T) {
 
 	// Test case 2: Multiple valid event types
 	t.Run("Multiple valid event types", func(t *testing.T) {
+		t.Parallel()
+
 		items, isErr := client.GetEvents(
 			context.Background(),
 			"e0f6dbdf-3150-40f9-869f-a4efdc20242d",
@@ -61,6 +67,8 @@ func TestPublisher_GetEvents(t *testing.T) {
 
 	// Test case 3: Empty event type slice
 	t.Run("Empty event type slice", func(t *testing.T) {
+		t.Parallel()
+
 		items, isErr := client.GetEvents(
 			context.Background(),
 			"e0f6dbdf-3150-40f9-869f-a4efdc20242d",

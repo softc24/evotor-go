@@ -19,7 +19,7 @@ func (o *getEventsOptions) apply(opts ...GetEventsOption) {
 	}
 }
 
-// toQuery converts getEventsOptions to url.Values.
+// toQuery converts getEventsOptions to [url.Values].
 func (o *getEventsOptions) toQuery() url.Values {
 	params := url.Values{}
 	if o.since != 0 {

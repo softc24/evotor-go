@@ -13,6 +13,12 @@ import (
 	"github.com/softc24/evotor-go/helpers"
 )
 
+const (
+	headerAuthorization = "Authorization"
+	headerAccept        = "Accept"
+	contentTypeJSON     = "application/json"
+)
+
 type Client struct {
 	*restkit.Client
 }
@@ -44,8 +50,8 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 // return the error.
 func (c *Client) GetDevices(ctx context.Context, token string) (iter.Seq[Device], func() error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	params := url.Values{}
 
@@ -67,8 +73,8 @@ func (c *Client) GetDevices(ctx context.Context, token string) (iter.Seq[Device]
 // return the error.
 func (c *Client) GetStores(ctx context.Context, token string) (iter.Seq[Store], func() error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	params := url.Values{}
 
@@ -90,8 +96,8 @@ func (c *Client) GetStores(ctx context.Context, token string) (iter.Seq[Store], 
 // return the error.
 func (c *Client) GetEmployees(ctx context.Context, token string) (iter.Seq[Employee], func() error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	params := url.Values{}
 
@@ -109,8 +115,8 @@ func (c *Client) GetEmployees(ctx context.Context, token string) (iter.Seq[Emplo
 // Returns the Employee and an error if the request fails or the employee is not found.
 func (c *Client) GetEmployee(ctx context.Context, token string, employeeID string) (*Employee, error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 
 	var employee Employee
@@ -133,8 +139,8 @@ func (c *Client) GetEmployee(ctx context.Context, token string, employeeID strin
 // return the error.
 func (c *Client) GetRoles(ctx context.Context, token string) (iter.Seq[Role], func() error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	params := url.Values{}
 
@@ -171,8 +177,8 @@ func (c *Client) GetDocuments(
 	docTypes string,
 ) (iter.Seq[Document], func() error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	params := url.Values{}
 
@@ -209,8 +215,8 @@ func (c *Client) GetDocuments(
 //   - error: Error if the request fails or document is not found.
 func (c *Client) GetDocument(ctx context.Context, token string, storeID, documentID string) (*Document, error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	var doc Document
 	path := fmt.Sprintf("/stores/%s/documents/%s", url.PathEscape(storeID), url.PathEscape(documentID))
@@ -245,8 +251,8 @@ func (c *Client) GetProductGroups(
 	ids []string,
 ) (iter.Seq[ProductGroup], func() error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	params := url.Values{}
 
@@ -287,8 +293,8 @@ func (c *Client) GetProductGroup(
 	storeID, productGroupID string,
 ) (*ProductGroup, error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	var productGroup ProductGroup
 	path := fmt.Sprintf("/stores/%s/product-groups/%s", url.PathEscape(storeID), url.PathEscape(productGroupID))
@@ -325,8 +331,8 @@ func (c *Client) GetProducts(
 	fields []string,
 ) (iter.Seq[Product], func() error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	params := url.Values{}
 
@@ -366,8 +372,8 @@ func (c *Client) GetProducts(
 //   - error: Error if the request fails or product is not found.
 func (c *Client) GetProduct(ctx context.Context, token string, storeID, productID string) (*Product, error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	var product Product
 	path := fmt.Sprintf("/stores/%s/products/%s", url.PathEscape(storeID), url.PathEscape(productID))
@@ -398,8 +404,8 @@ func (c *Client) GetBulkTasks(
 	statuses []string,
 ) (iter.Seq[BulkTask], func() error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	params := url.Values{}
 
@@ -430,8 +436,8 @@ func (c *Client) GetBulkTasks(
 //   - error: Error if the request fails or task is not found.
 func (c *Client) GetBulkTask(ctx context.Context, token string, bulkID string) (*BulkTask, error) {
 	headers := http.Header{
-		"Authorization": []string{"Bearer " + token},
-		"Accept":        []string{"application/json"},
+		headerAuthorization: []string{"Bearer " + token},
+		headerAccept:        []string{contentTypeJSON},
 	}
 	var bulkTask BulkTask
 	path := fmt.Sprintf("/bulks/%s", url.PathEscape(bulkID))

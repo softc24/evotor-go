@@ -52,8 +52,8 @@ func (d *Decimal[T]) UnmarshalJSON(data []byte) error {
 	multiplier := int64(math.Pow10(int(precision))) //nolint:gosec //acceptable
 
 	s := string(data)
-	dotIndex := strings.Index(s, ".")
-	if dotIndex == -1 {
+	highStr, lowStr, found := strings.Cut(s, ".")
+	if !found {
 		v, err := strconv.ParseInt(s, 10, 64)
 		if err != nil {
 			return fmt.Errorf("failed to parse decimal: %w", err)
@@ -63,12 +63,12 @@ func (d *Decimal[T]) UnmarshalJSON(data []byte) error {
 		return nil
 	}
 
-	high, err := strconv.ParseInt(s[:dotIndex], 10, 64)
+	high, err := strconv.ParseInt(highStr, 10, 64)
 	if err != nil {
 		return fmt.Errorf("failed to parse decimal: %w", err)
 	}
 
-	low, err := strconv.ParseInt(s[dotIndex+1:], 10, 64)
+	low, err := strconv.ParseInt(lowStr, 10, 64)
 	if err != nil {
 		return fmt.Errorf("failed to parse decimal: %w", err)
 	}
