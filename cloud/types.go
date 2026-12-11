@@ -1,10 +1,12 @@
 package cloud
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type Precision interface {
@@ -74,5 +76,34 @@ func (d *Decimal[T]) UnmarshalJSON(data []byte) error {
 	}
 
 	*d = Decimal[T]{p: d.p, v: high*multiplier + low}
+	return nil
+}
+
+// EvotorTime wraps [time.Time] with Evotor Cloud timestamp decoding.
+type EvotorTime struct{ time.Time }
+
+// UnmarshalJSON decodes Cloud timestamps with +0000 offsets and RFC3339.
+func (t *EvotorTime) UnmarshalJSON(data []byte) error {
+	var value string
+	if err := json.Unmarshal(data, &value); err != nil {
+		return fmt.Errorf("decode cloud time: %w", err)
+	}
+	if value == "" {
+		t.Time = time.Time{}
+		return nil
+	}
+
+	parsed, err := time.Parse("2006-01-02T15:04:05.999-0700", value)
+	if err == nil {
+		t.Time = parsed
+		return nil
+	}
+
+	parsed, err = time.Parse(time.RFC3339Nano, value)
+	if err != nil {
+		return fmt.Errorf("parse cloud time: %w", err)
+	}
+	t.Time = parsed
+
 	return nil
 }
