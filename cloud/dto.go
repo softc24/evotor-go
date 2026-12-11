@@ -55,12 +55,12 @@ type Employee struct {
 }
 
 type Store struct {
-	ID        string    `json:"id"`         // Уникальный идентификатор магазина в Облаке Эвотор.
-	Name      string    `json:"name"`       // Имя магазина, которое пользователь указал в Личном кабинете.
-	Address   string    `json:"address"`    // Адрес магазина, который пользователь указал в Личном кабинете.
-	UserID    string    `json:"user_id"`    // Идентификатор пользователя Эвотор.
-	CreatedAt time.Time `json:"created_at"` // Дата и время создания объекта.
-	UpdatedAt time.Time `json:"updated_at"` // Дата и время обновления данных объекта
+	ID        string     `json:"id"`         // Уникальный идентификатор магазина в Облаке Эвотор.
+	Name      string     `json:"name"`       // Имя магазина, которое пользователь указал в Личном кабинете.
+	Address   string     `json:"address"`    // Адрес магазина, который пользователь указал в Личном кабинете.
+	UserID    string     `json:"user_id"`    // Идентификатор пользователя Эвотор.
+	CreatedAt EvotorTime `json:"created_at"` // Дата и время создания объекта.
+	UpdatedAt EvotorTime `json:"updated_at"` // Дата и время обновления данных объекта
 }
 
 type Role struct {
@@ -96,7 +96,7 @@ type Document struct {
 	ID             string          `json:"id"`               // Уникальный в рамках магазина идентификатор документа в Облаке Эвотор
 	Extras         json.RawMessage `json:"extras"`           // Объект с дополнительной информацией от сторонних приложений
 	Number         int             `json:"number"`           // Порядковый номер документа на смарт-терминале
-	CloseDate      time.Time       `json:"close_date"`       // Дата сохранения документа на смарт-терминале
+	CloseDate      EvotorTime      `json:"close_date"`       // Дата сохранения документа на смарт-терминале
 	TimezoneOffset int64           `json:"time_zone_offset"` // Смещение часового пояса в миллисекундах относительно UTC
 	SessionID      string          `json:"session_id"`       // Уникальный идентификатор смены
 	SessionNumber  int             `json:"session_number"`   // Порядковый номер смены на смарт-терминале
@@ -146,7 +146,7 @@ type ProductGroup struct {
 }
 
 type Product struct {
-	Type              string             `json:"type"`                         // Тип товара
+	Type              ProductType        `json:"type"`                         // Тип товара
 	Name              string             `json:"name"`                         // Название товара (услуги) или модификации товара
 	Code              string             `json:"code,omitempty"`               // Код товара или модификации товара
 	Price             Decimal[Price]     `json:"price"`                        // Отпускная цена товара (услуги) или модификации товара
@@ -190,6 +190,6 @@ type BulkTask struct {
 	ID         string            `json:"id"`                // Идентификатор задачи
 	Type       BulkTaskType      `json:"type"`              // Объект, который обрабатывается в задаче: товар или группа товаров
 	Status     BulkTaskStatus    `json:"status"`            // Состояние задачи
-	ModifiedAt time.Time         `json:"modified_at"`       // Время обновления состояния задачи
+	ModifiedAt EvotorTime        `json:"modified_at"`       // Время обновления состояния задачи
 	Details    []json.RawMessage `json:"details,omitempty"` // Детали выполнения задачи (присутствует для COMPLETED, DECLINED, FAILED)
 }
