@@ -58,11 +58,11 @@ type PositionQuantity struct {
 }
 
 type PositionProductDetails struct {
-	ProductName  string `json:"product_name"`   // Наименование товара.
-	ProductType  string `json:"product_type"`   // Тип товара.
-	MeasureName  string `json:"measure_name"`   // Единица измерения из карточки товара.
-	IsAgeLimited bool   `json:"is_age_limited"` // Определяет, установлены ли возрастные ограничения для товара.
-	IsExcisable  bool   `json:"is_excisable"`   // Указывает, является ли товар подакцизным.
+	ProductName  string      `json:"product_name"`   // Наименование товара.
+	ProductType  ProductType `json:"product_type"`   // Тип товара.
+	MeasureName  string      `json:"measure_name"`   // Единица измерения из карточки товара.
+	IsAgeLimited bool        `json:"is_age_limited"` // Определяет, установлены ли возрастные ограничения для товара.
+	IsExcisable  bool        `json:"is_excisable"`   // Указывает, является ли товар подакцизным.
 
 	BarCode string          `json:"bar_code"` // Штрихкод, по которому товар добавили в документ приёмки.
 	Mark    json.RawMessage `json:"mark"`     // Марка алкогольного товара.

@@ -14,9 +14,8 @@ import (
 )
 
 const (
-	headerAuthorization = "Authorization"
-	headerAccept        = "Accept"
-	contentTypeJSON     = "application/json"
+	maxBulkProducts = 5000
+	maxDeleteIDs    = 1000
 )
 
 type Client struct {
@@ -49,10 +48,7 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 // If an error occurs while loading the devices, the error function will
 // return the error.
 func (c *Client) GetDevices(ctx context.Context, token string) (iter.Seq[Device], func() error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	params := url.Values{}
 
 	return helpers.GetPagedData[Device](
@@ -72,10 +68,7 @@ func (c *Client) GetDevices(ctx context.Context, token string) (iter.Seq[Device]
 // If an error occurs while loading the stores, the error function will
 // return the error.
 func (c *Client) GetStores(ctx context.Context, token string) (iter.Seq[Store], func() error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	params := url.Values{}
 
 	return helpers.GetPagedData[Store](
@@ -95,10 +88,7 @@ func (c *Client) GetStores(ctx context.Context, token string) (iter.Seq[Store], 
 // If an error occurs while loading the employees, the error function will
 // return the error.
 func (c *Client) GetEmployees(ctx context.Context, token string) (iter.Seq[Employee], func() error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	params := url.Values{}
 
 	return helpers.GetPagedData[Employee](
@@ -114,10 +104,7 @@ func (c *Client) GetEmployees(ctx context.Context, token string) (iter.Seq[Emplo
 // The method makes a GET request to /employees/{employee-id} and returns the Employee object.
 // Returns the Employee and an error if the request fails or the employee is not found.
 func (c *Client) GetEmployee(ctx context.Context, token string, employeeID string) (*Employee, error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 
 	var employee Employee
 	path := fmt.Sprintf("/employees/%s", url.PathEscape(employeeID))
@@ -138,10 +125,7 @@ func (c *Client) GetEmployee(ctx context.Context, token string, employeeID strin
 // If an error occurs while loading the roles, the error function will
 // return the error.
 func (c *Client) GetRoles(ctx context.Context, token string) (iter.Seq[Role], func() error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	params := url.Values{}
 
 	return helpers.GetPagedData[Role](
@@ -175,11 +159,9 @@ func (c *Client) GetDocuments(
 	since int64,
 	until int64,
 	docTypes string,
+	opts ...helpers.PagedOption,
 ) (iter.Seq[Document], func() error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	params := url.Values{}
 
 	// Add optional query parameters only if provided
@@ -201,12 +183,13 @@ func (c *Client) GetDocuments(
 		path,
 		params,
 		headers,
+		opts...,
 	)
 }
 
 // GetDocument retrieves a document by ID.
 // Parameters:
-//   - token: Authorization token in Bearer format.
+//   - token: Cloud token.
 //   - storeID: Store identifier.
 //   - documentID: Document identifier.
 //
@@ -214,10 +197,7 @@ func (c *Client) GetDocuments(
 //   - *Document: Pointer to the retrieved document.
 //   - error: Error if the request fails or document is not found.
 func (c *Client) GetDocument(ctx context.Context, token string, storeID, documentID string) (*Document, error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	var doc Document
 	path := fmt.Sprintf("/stores/%s/documents/%s", url.PathEscape(storeID), url.PathEscape(documentID))
 	err := c.Client.Do(ctx, http.MethodGet, path, headers, nil, &doc)
@@ -250,10 +230,7 @@ func (c *Client) GetProductGroups(
 	isRemoved bool,
 	ids []string,
 ) (iter.Seq[ProductGroup], func() error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	params := url.Values{}
 
 	// Add optional query parameters only if provided
@@ -280,7 +257,7 @@ func (c *Client) GetProductGroups(
 
 // GetProductGroup retrieves a product group by ID.
 // Parameters:
-//   - token: Authorization token in Bearer format.
+//   - token: Cloud token.
 //   - storeID: Store identifier.
 //   - productGroupID: Product group identifier.
 //
@@ -292,10 +269,7 @@ func (c *Client) GetProductGroup(
 	token string,
 	storeID, productGroupID string,
 ) (*ProductGroup, error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	var productGroup ProductGroup
 	path := fmt.Sprintf("/stores/%s/product-groups/%s", url.PathEscape(storeID), url.PathEscape(productGroupID))
 	err := c.Client.Do(ctx, http.MethodGet, path, headers, nil, &productGroup)
@@ -329,11 +303,9 @@ func (c *Client) GetProducts(
 	isRemoved bool,
 	ids []string,
 	fields []string,
+	opts ...helpers.PagedOption,
 ) (iter.Seq[Product], func() error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	params := url.Values{}
 
 	// Add optional query parameters only if provided
@@ -358,12 +330,13 @@ func (c *Client) GetProducts(
 		path,
 		params,
 		headers,
+		opts...,
 	)
 }
 
 // GetProduct retrieves a product by ID.
 // Parameters:
-//   - token: Authorization token in Bearer format.
+//   - token: Cloud token.
 //   - storeID: Store identifier.
 //   - productID: Product identifier.
 //
@@ -371,10 +344,7 @@ func (c *Client) GetProducts(
 //   - *Product: Pointer to the retrieved product.
 //   - error: Error if the request fails or product is not found.
 func (c *Client) GetProduct(ctx context.Context, token string, storeID, productID string) (*Product, error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	var product Product
 	path := fmt.Sprintf("/stores/%s/products/%s", url.PathEscape(storeID), url.PathEscape(productID))
 	err := c.Client.Do(ctx, http.MethodGet, path, headers, nil, &product)
@@ -403,10 +373,7 @@ func (c *Client) GetBulkTasks(
 	types string,
 	statuses []string,
 ) (iter.Seq[BulkTask], func() error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	params := url.Values{}
 
 	// type is required
@@ -428,17 +395,14 @@ func (c *Client) GetBulkTasks(
 
 // GetBulkTask retrieves detailed information about a bulk task by ID.
 // Parameters:
-//   - token: Authorization token in Bearer format.
+//   - token: Cloud token.
 //   - bulkID: Bulk task identifier.
 //
 // Returns:
 //   - *BulkTask: Pointer to the retrieved bulk task with details.
 //   - error: Error if the request fails or task is not found.
 func (c *Client) GetBulkTask(ctx context.Context, token string, bulkID string) (*BulkTask, error) {
-	headers := http.Header{
-		headerAuthorization: []string{"Bearer " + token},
-		headerAccept:        []string{contentTypeJSON},
-	}
+	headers := cloudHeaders(token, accept)
 	var bulkTask BulkTask
 	path := fmt.Sprintf("/bulks/%s", url.PathEscape(bulkID))
 	err := c.Client.Do(ctx, http.MethodGet, path, headers, nil, &bulkTask)
@@ -446,4 +410,69 @@ func (c *Client) GetBulkTask(ctx context.Context, token string, bulkID string) (
 		return nil, fmt.Errorf("failed to get bulk task %s: %w", bulkID, err)
 	}
 	return &bulkTask, nil
+}
+
+// UpsertProducts creates or replaces products with client-generated ids via the bulk endpoint.
+func (c *Client) UpsertProducts(
+	ctx context.Context,
+	token string,
+	storeID string,
+	products []Product,
+) (*BulkTask, error) {
+	if len(products) == 0 || len(products) > maxBulkProducts {
+		return nil, fmt.Errorf("%w: products must be 1..%d", ErrInvalidBatch, maxBulkProducts)
+	}
+
+	headers := cloudHeaders(token, accept)
+	headers.Set("Content-Type", contentTypeBulk)
+	path := fmt.Sprintf("/stores/%s/products", url.PathEscape(storeID))
+
+	var task BulkTask
+	if err := c.Client.Do(ctx, http.MethodPut, path, headers, products, &task); err != nil {
+		return nil, fmt.Errorf("failed to upsert products for store %s: %w", storeID, err)
+	}
+
+	return &task, nil
+}
+
+// DeleteProducts removes up to 1000 products by id using the bulk delete endpoint.
+func (c *Client) DeleteProducts(ctx context.Context, token string, storeID string, ids []string) error {
+	if len(ids) == 0 || len(ids) > maxDeleteIDs {
+		return fmt.Errorf("%w: ids must be 1..%d", ErrInvalidBatch, maxDeleteIDs)
+	}
+
+	params := url.Values{"id": []string{strings.Join(ids, ",")}}
+	headers := cloudHeaders(token, accept)
+	path := fmt.Sprintf("/stores/%s/products?%s", url.PathEscape(storeID), params.Encode())
+
+	if err := c.Client.Do(ctx, http.MethodDelete, path, headers, nil, nil); err != nil {
+		return fmt.Errorf("failed to delete products for store %s: %w", storeID, err)
+	}
+
+	return nil
+}
+
+// GetBulkTaskStatus returns the status of a bulk task for the exchange poller.
+func (c *Client) GetBulkTaskStatus(ctx context.Context, token string, bulkID string) (BulkTaskStatus, error) {
+	task, err := c.GetBulkTask(ctx, token, bulkID)
+	if err != nil {
+		return "", err
+	}
+
+	return task.Status, nil
+}
+
+// ClearAllProducts clears every product in a store.
+//
+// Deprecated v1 path, retained as the single explicit exception (OD-17); no v2 clear-all exists.
+func (c *Client) ClearAllProducts(ctx context.Context, token string, storeID string) error {
+	headers := cloudHeaders(token, acceptLegacy)
+	headers.Set("Content-Type", "application/json")
+	path := fmt.Sprintf("/api/v1/inventories/stores/%s/products/delete", url.PathEscape(storeID))
+
+	if err := c.Client.Do(ctx, http.MethodPost, path, headers, []any{}, nil); err != nil {
+		return fmt.Errorf("failed to clear products for store %s: %w", storeID, err)
+	}
+
+	return nil
 }
