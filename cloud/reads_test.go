@@ -124,6 +124,42 @@ func TestGetStoresShapeAndPaging(t *testing.T) {
 	}
 }
 
+// TestGetProductGroupsLiveTimestampShape pins decoding of the live group list
+// response: +0000 offsets without a colon, which plain [time.Time] rejects.
+func TestGetProductGroupsLiveTimestampShape(t *testing.T) {
+	t.Parallel()
+
+	const page = `{"items":[{"parent_id":"1ddea16b-971b-dee5-3798-1b29a7aa2e27","name":"группа1",` +
+		`"code":"3","barcodes":[],"id":"8c405347-7002-40ac-a134-b21435fc44c5",` +
+		`"store_id":"20260616-C2EA-40A8-8045-911A2711EACB","user_id":"01-000000000443160",` +
+		`"created_at":"2026-06-25T04:07:42.506+0000","updated_at":"2026-07-21T08:35:01.030+0000"}],` +
+		`"paging":{}}`
+
+	srv, record := newReadServer(t, page)
+	client := newCloudTestClient(t, srv)
+
+	seq, errFn := client.GetProductGroups(t.Context(), "synthetic-token", "store-1", 0, false, nil)
+	var groups []cloud.ProductGroup
+	for group := range seq {
+		groups = append(groups, group)
+	}
+	if err := errFn(); err != nil {
+		t.Fatalf("product groups walk failed: %v", err)
+	}
+	if len(groups) != 1 || groups[0].ID != "8c405347-7002-40ac-a134-b21435fc44c5" ||
+		groups[0].Code != "3" || groups[0].Name != "группа1" {
+		t.Fatalf("groups = %#v", groups)
+	}
+	want := time.Date(2026, 6, 25, 4, 7, 42, 506000000, time.UTC)
+	if !groups[0].CreatedAt.Equal(want) {
+		t.Errorf("group created_at = %s, want %s", groups[0].CreatedAt, want)
+	}
+	if record.method != http.MethodGet || record.path != "/stores/store-1/product-groups" {
+		t.Errorf("unexpected method or path: %s %s", record.method, record.path)
+	}
+	assertSingleAuthHeader(t, record.headers)
+}
+
 type readRecord struct {
 	method  string
 	path    string

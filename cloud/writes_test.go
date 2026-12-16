@@ -16,12 +16,14 @@ import (
 )
 
 const (
-	productsPath      = "/stores/store-1/products"
-	deletePath        = "/stores/store-1/products"
-	bulkTaskID        = "bulk-1"
-	bulkMax           = 5000
-	deleteMax         = 1000
-	goldenProductJSON = `{"type":"NORMAL","name":"Product-01","code":"1001","price":123.12,"quantity":12.345,"measure_name":"pcs","tax":"VAT_18","allow_to_sell":true,"id":"client-1","store_id":"","user_id":"","created_at":"0001-01-01T00:00:00Z","updated_at":"0001-01-01T00:00:00Z"}`
+	productsPath           = "/stores/store-1/products"
+	productGroupsPath      = "/stores/store-1/product-groups"
+	deletePath             = "/stores/store-1/products"
+	bulkTaskID             = "bulk-1"
+	bulkMax                = 5000
+	deleteMax              = 1000
+	goldenProductJSON      = `{"type":"NORMAL","name":"Product-01","code":"1001","price":123.12,"quantity":12.345,"measure_name":"pcs","tax":"VAT_18","allow_to_sell":true,"id":"client-1","store_id":"","user_id":"","created_at":"0001-01-01T00:00:00Z","updated_at":"0001-01-01T00:00:00Z"}`
+	goldenProductGroupJSON = `{"id":"client-1","name":"Group-01","code":"00026","store_id":"","user_id":"","created_at":"0001-01-01T00:00:00Z","updated_at":"0001-01-01T00:00:00Z"}`
 )
 
 func TestUpsertProductsContract(t *testing.T) {
@@ -97,6 +99,96 @@ func TestUpsertProductsRejectsOversizeBatch(t *testing.T) {
 	_, err := client.UpsertProducts(t.Context(), "synthetic-token", "store-1", products)
 	if !errors.Is(err, cloud.ErrInvalidBatch) {
 		t.Error("expected ErrInvalidBatch for oversize bulk")
+	}
+}
+
+func TestUpsertProductGroupsContract(t *testing.T) {
+	t.Parallel()
+
+	const response = `{"id":"bulk-1","type":"product-group","status":"ACCEPTED","modified_at":"2026-01-01T00:00:00Z"}`
+
+	srv, record := newWriteServer(t, http.StatusAccepted, response, false)
+	client := newCloudTestClient(t, srv)
+
+	task, err := client.UpsertProductGroups(
+		t.Context(), "synthetic-token", "store-1", []cloud.ProductGroup{goldenProductGroup()},
+	)
+	if err != nil {
+		t.Fatal("upsert failed")
+	}
+	if task.ID != bulkTaskID || task.Status != cloud.BulkTaskStatusAccepted {
+		t.Error("unexpected bulk task response")
+	}
+	if record.method != http.MethodPut {
+		t.Error("expected PUT")
+	}
+	if record.path != productGroupsPath {
+		t.Error("unexpected path")
+	}
+	assertSingleAuthHeader(t, record.headers)
+	if got := record.headers.Get("Accept"); got != acceptHeader {
+		t.Error("unexpected Accept header")
+	}
+	if got := record.headers.Get("Content-Type"); got != "application/vnd.evotor.v2+bulk+json" {
+		t.Error("unexpected bulk Content-Type")
+	}
+	if string(record.body) != "["+goldenProductGroupJSON+"]" {
+		t.Error("body bytes mismatch")
+	}
+}
+
+func TestUpsertProductGroupsBatchBoundary(t *testing.T) {
+	t.Parallel()
+
+	srv, record := newWriteServer(t, http.StatusAccepted, `{"id":"bulk-1"}`, false)
+	client := newCloudTestClient(t, srv)
+
+	groups := make([]cloud.ProductGroup, bulkMax)
+	for i := range groups {
+		groups[i] = goldenProductGroup()
+		groups[i].ID = strconv.Itoa(i)
+	}
+
+	_, err := client.UpsertProductGroups(t.Context(), "synthetic-token", "store-1", groups)
+	if err != nil {
+		t.Fatal("max batch upsert failed")
+	}
+	var got []cloud.ProductGroup
+	err = json.Unmarshal(record.body, &got)
+	if err != nil {
+		t.Fatal("decode batch failed")
+	}
+	if len(got) != bulkMax {
+		t.Error("unexpected batch size")
+	}
+}
+
+func TestUpsertProductGroupsRejectsOversizeBatch(t *testing.T) {
+	t.Parallel()
+
+	srv, _ := newWriteServer(t, http.StatusAccepted, `{"id":"bulk-1"}`, false)
+	client := newCloudTestClient(t, srv)
+
+	groups := make([]cloud.ProductGroup, bulkMax+1)
+	for i := range groups {
+		groups[i] = goldenProductGroup()
+	}
+
+	_, err := client.UpsertProductGroups(t.Context(), "synthetic-token", "store-1", groups)
+	if !errors.Is(err, cloud.ErrInvalidBatch) {
+		t.Error("expected ErrInvalidBatch for oversize bulk")
+	}
+}
+
+func TestUpsertProductGroupsRejectsEmptyBatch(t *testing.T) {
+	t.Parallel()
+
+	srv, _ := newWriteServer(t, http.StatusAccepted, `{"id":"bulk-1"}`, false)
+	client := newCloudTestClient(t, srv)
+
+	_, err := client.UpsertProductGroups(t.Context(), "synthetic-token", "store-1", nil)
+	if !errors.Is(err, cloud.ErrInvalidBatch) {
+		t.Error("expected ErrInvalidBatch for empty bulk")
 	}
 }
 
@@ -293,6 +385,15 @@ func decimalPtr[T cloud.Precision](value int64) *cloud.Decimal[T] {
 	decimal := cloud.NewDecimalForTest[T](value)
 
 	return &decimal
+}
+
+func goldenProductGroup() cloud.ProductGroup {
+	return cloud.ProductGroup{
+		ID:      "client-1",
+		Name:    "Group-01",
+		Code:    "00026",
+		StoreID: "",
+	}
 }
 
 func goldenProduct() cloud.Product {
