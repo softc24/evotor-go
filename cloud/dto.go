@@ -137,12 +137,13 @@ type ProductGroup struct {
 	ID         string      `json:"id"`                   // Идентификатор группы, уникальный в рамках магазина
 	ParentID   string      `json:"parent_id,omitempty"`  // Уникальный идентификатор группы или группы модификаций
 	Name       string      `json:"name"`                 // Название группы, длиной не менее 1 символа и не более 128 символов
+	Code       string      `json:"code,omitempty"`       // Код группы (принимается и возвращается API, в официальной документации не описан)
 	Barcodes   []string    `json:"barcodes,omitempty"`   // Массив штрихкодов для группы модификаций
 	Attributes []Attribute `json:"attributes,omitempty"` // Объект, содержащий перечисление возможных характеристик и их значений
 	StoreID    string      `json:"store_id"`             // Идентификатор магазина, в базе которого хранится группа
 	UserID     string      `json:"user_id"`              // Идентификатор пользователя Эвотор
-	CreatedAt  time.Time   `json:"created_at"`           // Дата и время создания объекта
-	UpdatedAt  time.Time   `json:"updated_at"`           // Дата и время обновления данных объекта
+	CreatedAt  EvotorTime  `json:"created_at"`           // Дата и время создания объекта
+	UpdatedAt  EvotorTime  `json:"updated_at"`           // Дата и время обновления данных объекта
 }
 
 type Product struct {

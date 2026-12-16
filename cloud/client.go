@@ -435,6 +435,29 @@ func (c *Client) UpsertProducts(
 	return &task, nil
 }
 
+// UpsertProductGroups creates or replaces product groups with client-generated ids via the bulk endpoint.
+func (c *Client) UpsertProductGroups(
+	ctx context.Context,
+	token string,
+	storeID string,
+	groups []ProductGroup,
+) (*BulkTask, error) {
+	if len(groups) == 0 || len(groups) > maxBulkProducts {
+		return nil, fmt.Errorf("%w: product groups must be 1..%d", ErrInvalidBatch, maxBulkProducts)
+	}
+
+	headers := cloudHeaders(token, accept)
+	headers.Set("Content-Type", contentTypeBulk)
+	path := fmt.Sprintf("/stores/%s/product-groups", url.PathEscape(storeID))
+
+	var task BulkTask
+	if err := c.Client.Do(ctx, http.MethodPut, path, headers, groups, &task); err != nil {
+		return nil, fmt.Errorf("failed to upsert product groups for store %s: %w", storeID, err)
+	}
+
+	return &task, nil
+}
+
 // DeleteProducts removes up to 1000 products by id using the bulk delete endpoint.
 func (c *Client) DeleteProducts(ctx context.Context, token string, storeID string, ids []string) error {
 	if len(ids) == 0 || len(ids) > maxDeleteIDs {
